@@ -1,0 +1,41 @@
+{
+  "_說明": "座標為十進位度數；polygon 是紅框四個角（上、右、下、左），以台北港西北角與淡水漁人碼頭兩個地標對位 MarineTraffic 截圖換算",
+  "title": "淡水河外海船隻現況",
+  "timezoneOffsetHours": 8,
+  "port": 8770,
+  "polygon": [
+    {
+      "lat": 25.2419,
+      "lon": 121.3815
+    },
+    {
+      "lat": 25.1936,
+      "lon": 121.4105
+    },
+    {
+      "lat": 25.1663,
+      "lon": 121.3566
+    },
+    {
+      "lat": 25.2147,
+      "lon": 121.3269
+    }
+  ],
+  "subscribeMarginDeg": 0.03,
+  "_ais說明": "aisActiveMinutes 內有回報＝AIS 正常；超過但在 showWithinMinutes 內＝AIS 訊號中斷（疑似關閉或收不到）；再久就不列入",
+  "aisActiveMinutes": 30,
+  "showWithinMinutes": 180,
+  "ais": {
+    "url": "wss://ais.openwaters.io/v1/stream",
+    "userAgent": "tamsui-snapshot/1.0"
+  },
+  "chinaMids": [
+    "412",
+    "413",
+    "414"
+  ],
+  "mapTiles": {
+    "url": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    "attribution": "Imagery: Esri"
+  }
+}

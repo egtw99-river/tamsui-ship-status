@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>淡水河外海船隻現況</title>
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --ink:#1b2430; --mute:#6b7685; --line:#e3e7ed; --red:#c8102e; --ok:#1f8a4c; --warn:#b26a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif; }
+  header { background:#0d2440; color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:24px; letter-spacing:1px; }
+  header .meta { margin-top:6px; font-size:14px; color:#c9d6e6; display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
+  header button { margin-left:auto; background:#2a5b93; color:#fff; border:0; border-radius:6px; padding:6px 14px; font-size:14px; cursor:pointer; }
+  main { max-width:1180px; margin:0 auto; padding:20px; display:grid; gap:20px; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  section h2 { margin:0 0 12px; font-size:18px; display:flex; align-items:baseline; gap:10px; }
+  section h2 small { font-size:13px; color:var(--mute); font-weight:normal; }
+  .full { grid-column: 1 / -1; }
+  .snap img { width:100%; border-radius:6px; display:block; background:#0b1a2e; min-height:200px; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--mute); margin-top:10px; }
+  .legend i { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+  .kpi { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .kpi b { display:block; font-size:28px; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:13px; color:var(--mute); }
+  .kpi.red b { color:var(--red); }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; }
+  th { background:#f0f3f7; font-weight:600; font-size:14px; color:#3a4656; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tfoot td { font-weight:700; border-top:2px solid #cfd6df; border-bottom:0; }
+  .china th { background:#fbe9ec; color:#8a0b20; }
+  .china th, .china td { white-space:nowrap; }
+  .scroll { overflow-x:auto; }
+  .china td.name { font-weight:700; color:var(--red); }
+  .tag { font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .tag.ok { background:#e3f4ea; color:var(--ok); }
+  .tag.lost { background:#fdf0dc; color:var(--warn); }
+  .empty { color:var(--mute); padding:18px 4px; text-align:center; }
+  .note { font-size:13px; color:var(--mute); line-height:1.7; }
+  .note b { color:var(--ink); }
+  .banner { grid-column:1/-1; background:#fff7e0; border:1px solid #f0d58a; color:#6b5000; border-radius:8px; padding:10px 14px; font-size:14px; display:none; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#888; margin-right:6px; }
+  .dot.on { background:#3ddc84; }
+  @media (max-width: 860px) { main { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,1fr); } }
+  @media print { header button { display:none; } body { background:#fff; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">淡水河外海船隻現況</h1>
+  <div class="meta">
+    <span>資料時間：<b id="time">載入中…</b>（UTC+8）</span>
+    <span><span class="dot" id="dot"></span><span id="src">AIS 來源連線中</span></span>
+    <button id="reload">立即更新</button>
+  </div>
+</header>
+
+<main>
+  <div class="banner" id="banner"></div>
+
+  <section class="snap">
+    <h2>淡水河外海船隻現況 <small>紅框為統計範圍</small></h2>
+    <img id="snap" alt="紅框水域即時船位圖">
+    <div class="legend">
+      <span><i style="background:#ff1414;box-shadow:0 0 0 2px #fff,0 0 0 3px #999"></i>中國大陸籍</span>
+      <span><i style="background:#8cc850"></i>貨船</span>
+      <span><i style="background:#e63c3c"></i>油輪</span>
+      <span><i style="background:#2878f0"></i>客船</span>
+      <span><i style="background:#f0966e"></i>漁船</span>
+      <span><i style="background:#3cc8c8"></i>拖船／特種船</span>
+      <span><i style="background:#fae63c"></i>高速船</span>
+      <span><i style="background:#e650e6"></i>遊艇／帆船</span>
+      <span><i style="background:#c8c8c8"></i>其他／未回報</span>
+      <span><i style="background:transparent;border:2px solid #aaa"></i>AIS 訊號中斷</span>
+      <span>▲ 箭頭＝航行方向，● 圓點＝停泊或未回報航向</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>船隻資料 <small>依類型統計</small></h2>
+    <div class="kpis">
+      <div class="kpi"><b id="kTotal">–</b><span>總船數</span></div>
+      <div class="kpi"><b id="kActive">–</b><span>AIS 正常</span></div>
+      <div class="kpi"><b id="kLost">–</b><span>AIS 中斷</span></div>
+      <div class="kpi red"><b id="kChina">–</b><span>中國大陸籍</span></div>
+    </div>
+    <table>
+      <thead><tr><th>船隻類型</th><th class="n">AIS 正常</th><th class="n">AIS 中斷</th><th class="n">小計</th></tr></thead>
+      <tbody id="types"></tbody>
+      <tfoot><tr><td>總計</td><td class="n" id="fA">0</td><td class="n" id="fL">0</td><td class="n" id="fT">0</td></tr></tfoot>
+    </table>
+  </section>
+
+  <section class="full china">
+    <h2>中國大陸籍船隻資料 <small>MMSI 前三碼 412／413／414</small></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>船名</th><th>MMSI</th><th>呼號</th><th>類型</th><th>AIS 狀態</th><th>最後回報</th><th>位置</th><th class="n">航速(節)</th><th class="n">航向</th></tr></thead>
+      <tbody id="china"></tbody>
+    </table></div>
+  </section>
+
+  <section class="full note" id="notes"></section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+const tag = (active, mins) => active
+  ? '<span class="tag ok">正常</span>'
+  : `<span class="tag lost">中斷 ${mins} 分</span>`;
+
+
+async function load() {
+  $('reload').disabled = true;
+  $('reload').textContent = '讀取中…';
+  $('time').textContent = '正在向 AIS 服務取得即時資料…';
+  try {
+    const r = await (await fetch('/api/report', { cache: 'no-store' })).json();
+    document.title = r.title;
+    $('title').textContent = r.title;
+    $('time').textContent = r.generatedAt;
+    $('dot').className = 'dot' + (r.source.connected ? ' on' : '');
+    $('src').textContent = `${r.source.name}${r.source.connected ? '・即時快照' : '・連線失敗'}`;
+
+    const b = [];
+    if (r.source.error) b.push('AIS 服務回報錯誤：' + esc(r.source.error));
+    $('banner').style.display = b.length ? 'block' : 'none';
+    $('banner').innerHTML = b.join('<br>');
+
+    $('kTotal').textContent = r.totals.total;
+    $('kActive').textContent = r.totals.active;
+    $('kLost').textContent = r.totals.lost;
+    $('kChina').textContent = r.totals.china;
+    $('fA').textContent = r.totals.active;
+    $('fL').textContent = r.totals.lost;
+    $('fT').textContent = r.totals.total;
+    $('types').innerHTML = r.types.length
+      ? r.types.map((t) => `<tr><td>${esc(t.category)}</td><td class="n">${t.active}</td><td class="n">${t.lost}</td><td class="n"><b>${t.total}</b></td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty">目前紅框內沒有收到船隻資料</td></tr>';
+
+    $('china').innerHTML = r.china.length
+      ? r.china.map((c, i) => `<tr>
+          <td>${i + 1}</td><td class="name">${esc(c.name ?? '（未回報船名）')}</td><td>${c.mmsi}</td><td>${esc(c.callSign ?? '—')}</td>
+          <td>${esc(c.category)}</td><td>${tag(c.active, c.minutesAgo)}</td><td>${esc(c.lastSeen)}</td>
+          <td>${c.lat.toFixed(4)}N, ${c.lon.toFixed(4)}E</td>
+          <td class="n">${c.sog != null && c.sog < 102.3 ? c.sog.toFixed(1) : '—'}</td>
+          <td class="n">${c.cog != null && c.cog < 360 ? Math.round(c.cog) + '°' : '—'}</td></tr>`).join('')
+      : '<tr><td colspan="10" class="empty">目前紅框內沒有中國大陸籍船隻</td></tr>';
+
+    $('notes').innerHTML = `
+      <b>判斷規則</b>：每次開啟或按「立即更新」時，才向 AIS 服務取得紅框內當下的船隻快照（不累積歷史資料）。統計紅框內最近 ${r.rules.showWithinMinutes} 分鐘內有 AIS 位置回報的船。
+      ${r.rules.aisActiveMinutes} 分鐘內有回報＝<b>AIS 正常</b>；超過 ${r.rules.aisActiveMinutes} 分鐘沒再回報＝<b>AIS 中斷</b>（可能關閉 AIS、離開收訊範圍或接收站漏收）。
+      國籍以 MMSI 前三碼判斷（412／413／414＝中國大陸），MMSI 可被亂設，僅供參考。<br>
+      <b>完全沒開 AIS 的船</b>不會出現在任何 AIS 網站（包含 MarineTraffic），只能用雷達、衛星合成孔徑雷達（SAR）或光學影像偵測。<br>
+      <b>資料來源</b>：Open Waters AIS（志工接收站），船數會比 MarineTraffic 少。底圖：Esri World Imagery。`;
+
+    $('snap').src = '/snapshot.png?t=' + Date.now();
+  } catch (e) {
+    $('banner').style.display = 'block';
+    $('banner').textContent = '讀取資料失敗：' + e.message;
+  } finally {
+    $('reload').disabled = false;
+    $('reload').textContent = '立即更新';
+  }
+}
+$('reload').onclick = load;
+load();
+</script>
+</body>
+</html>

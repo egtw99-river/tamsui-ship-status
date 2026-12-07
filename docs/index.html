@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>淡水河外海船隻現況</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root { --bg:#f4f6f9; --card:#fff; --ink:#1b2430; --mute:#6b7685; --line:#e3e7ed; --red:#c8102e; --ok:#1f8a4c; --warn:#b26a00; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif; }
+  header { background:#0d2440; color:#fff; padding:18px 24px; }
+  header h1 { margin:0; font-size:24px; letter-spacing:1px; }
+  header .meta { margin-top:6px; font-size:14px; color:#c9d6e6; display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
+  header button { margin-left:auto; background:#2a5b93; color:#fff; border:0; border-radius:6px; padding:8px 16px; font-size:14px; cursor:pointer; }
+  header button:disabled { opacity:.6; cursor:wait; }
+  main { max-width:1180px; margin:0 auto; padding:20px; display:grid; gap:20px; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  section h2 { margin:0 0 12px; font-size:18px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  section h2 small { font-size:13px; color:var(--mute); font-weight:normal; }
+  .full { grid-column:1 / -1; }
+  #map { height:520px; border-radius:6px; background:#0b1a2e; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:13px; color:var(--mute); margin-top:10px; }
+  .legend i { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+  .kpi { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .kpi b { display:block; font-size:28px; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .kpi span { font-size:13px; color:var(--mute); }
+  .kpi.red b { color:var(--red); }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; }
+  th { background:#f0f3f7; font-weight:600; font-size:14px; color:#3a4656; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tfoot td { font-weight:700; border-top:2px solid #cfd6df; border-bottom:0; }
+  .china th { background:#fbe9ec; color:#8a0b20; }
+  .china th, .china td { white-space:nowrap; }
+  .china td.name { font-weight:700; color:var(--red); }
+  .scroll { overflow-x:auto; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+  .tag.ok { background:#e3f4ea; color:var(--ok); }
+  .tag.lost { background:#fdf0dc; color:var(--warn); }
+  .empty { color:var(--mute); padding:18px 4px; text-align:center; white-space:normal !important; }
+  .note { font-size:13px; color:var(--mute); line-height:1.7; }
+  .note b { color:var(--ink); }
+  .banner { grid-column:1/-1; background:#fff7e0; border:1px solid #f0d58a; color:#6b5000; border-radius:8px; padding:10px 14px; font-size:14px; display:none; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#888; margin-right:6px; }
+  .dot.on { background:#3ddc84; }
+  .ship-label { background:#b00000; color:#fff; border:0; font-weight:700; box-shadow:none; }
+  .ship-label::before { display:none; }
+  @media (max-width:860px) { main { grid-template-columns:1fr; padding:12px; } .kpis { grid-template-columns:repeat(2,1fr); } #map { height:420px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>淡水河外海船隻現況</h1>
+  <div class="meta">
+    <span>資料時間：<b id="time">載入中…</b>（UTC+8）</span>
+    <span><span class="dot" id="dot"></span><span id="src">AIS 來源連線中</span></span>
+    <button id="reload">立即更新</button>
+  </div>
+</header>
+
+<main>
+  <div class="banner" id="banner"></div>
+
+  <section>
+    <h2>淡水河外海船隻現況 <small>紅框為統計範圍，可拖曳縮放，點船看資料</small></h2>
+    <div id="map"></div>
+    <div class="legend">
+      <span><i style="background:#ff1414;box-shadow:0 0 0 2px #fff,0 0 0 3px #999"></i>中國大陸籍</span>
+      <span><i style="background:#8cc850"></i>貨船</span>
+      <span><i style="background:#e63c3c"></i>油輪</span>
+      <span><i style="background:#2878f0"></i>客船</span>
+      <span><i style="background:#f0966e"></i>漁船</span>
+      <span><i style="background:#3cc8c8"></i>拖船／特種船</span>
+      <span><i style="background:#fae63c"></i>高速船</span>
+      <span><i style="background:#e650e6"></i>遊艇／帆船</span>
+      <span><i style="background:#c8c8c8"></i>其他／未回報</span>
+      <span><i style="background:transparent;border:2px solid #aaa"></i>AIS 訊號中斷</span>
+      <span>▲ 箭頭＝航行方向，● 圓點＝停泊或未回報航向</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>船隻資料 <small>依類型統計</small></h2>
+    <div class="kpis">
+      <div class="kpi"><b id="kTotal">–</b><span>總船數</span></div>
+      <div class="kpi"><b id="kActive">–</b><span>AIS 正常</span></div>
+      <div class="kpi"><b id="kLost">–</b><span>AIS 中斷</span></div>
+      <div class="kpi red"><b id="kChina">–</b><span>中國大陸籍</span></div>
+    </div>
+    <table>
+      <thead><tr><th>船隻類型</th><th class="n">AIS 正常</th><th class="n">AIS 中斷</th><th class="n">小計</th></tr></thead>
+      <tbody id="types"></tbody>
+      <tfoot><tr><td>總計</td><td class="n" id="fA">0</td><td class="n" id="fL">0</td><td class="n" id="fT">0</td></tr></tfoot>
+    </table>
+  </section>
+
+  <section class="full china">
+    <h2>中國大陸籍船隻資料 <small>MMSI 前三碼 412／413／414</small></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>#</th><th>船名</th><th>MMSI</th><th>呼號</th><th>類型</th><th>AIS 狀態</th><th>最後回報</th><th>位置</th><th class="n">航速(節)</th><th class="n">航向</th></tr></thead>
+      <tbody id="china"></tbody>
+    </table></div>
+  </section>
+
+  <section class="full note">
+    <b>判斷規則</b>：每次開啟網頁或按「立即更新」時，向 AIS 服務取得紅框內當下的船隻快照（不累積歷史資料）。統計紅框內最近 180 分鐘內有 AIS 位置回報的船：
+    30 分鐘內有回報＝<b>AIS 正常</b>；超過 30 分鐘沒再回報＝<b>AIS 中斷</b>（可能關閉 AIS、離開收訊範圍或接收站漏收）。
+    國籍以 MMSI 前三碼判斷（412／413／414＝中國大陸），MMSI 可被亂設，僅供參考。<br>
+    <b>完全沒開 AIS 的船</b>不會出現在任何 AIS 網站（包含 MarineTraffic），只能用雷達、衛星合成孔徑雷達（SAR）或光學影像偵測。<br>
+    <b>資料來源</b>：<a href="https://openwaters.io/ais/">Open Waters AIS</a>（志工接收站，個人用途免費），船數會比 MarineTraffic 少。底圖：Esri World Imagery。
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const CFG = {
+  polygon: [[25.2419, 121.3815], [25.1936, 121.4105], [25.1663, 121.3566], [25.2147, 121.3269]],
+  margin: 0.03,
+  activeMin: 30,
+  showMin: 180,
+  chinaMids: ['412', '413', '414'],
+  wsUrl: 'wss://ais.openwaters.io/v1/stream',
+};
+const ORDER = ['貨船','油輪','客船','漁船','拖船','引水船','工作船／特種船','執法船','搜救船','軍事船艦','高速船','帆船','遊艇','地效翼船','其他','未回報種類'];
+const COLOR = { '貨船':'#8cc850','油輪':'#e63c3c','客船':'#2878f0','漁船':'#f0966e','高速船':'#fae63c','地效翼船':'#fae63c','帆船':'#e650e6','遊艇':'#e650e6','其他':'#c8c8c8','未回報種類':'#c8c8c8' };
+const colorOf = (c) => COLOR[c] ?? '#3cc8c8';
+
+function category(code) {
+  const t = Number(code);
+  if (!t) return '未回報種類';
+  if (t === 30) return '漁船';
+  if (t === 31 || t === 32 || t === 52) return '拖船';
+  if (t === 36) return '帆船';
+  if (t === 37) return '遊艇';
+  if (t === 35) return '軍事船艦';
+  if (t === 55) return '執法船';
+  if (t === 50) return '引水船';
+  if (t === 51) return '搜救船';
+  if (t >= 40 && t <= 49) return '高速船';
+  if (t >= 60 && t <= 69) return '客船';
+  if (t >= 70 && t <= 79) return '貨船';
+  if (t >= 80 && t <= 89) return '油輪';
+  if ([33, 34, 53, 54, 58, 59].includes(t)) return '工作船／特種船';
+  if (t >= 20 && t <= 29) return '地效翼船';
+  return '其他';
+}
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const fmt = (ts) => { const d = new Date(ts + 8 * 3600e3); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
+const cleanName = (s) => (s ? String(s).replace(/@+/g, '').trim() || null : null);
+
+function inPolygon(lat, lon) {
+  const p = CFG.polygon;
+  let inside = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [ay, ax] = p[i], [by, bx] = p[j];
+    if (ay > lat !== by > lat && lon < ((bx - ax) * (lat - ay)) / (by - ay) + ax) inside = !inside;
+  }
+  return inside;
+}
+
+// ---- 取得即時快照：連線、訂閱、資料停止湧入後斷線 ----
+const POS = new Set(['PositionReport', 'StandardClassBPositionReport', 'ExtendedClassBPositionReport']);
+function apply(vessels, ev) {
+  const mmsi = Number(ev.mmsi);
+  if (!mmsi) return;
+  const m = ev.message ?? {};
+  const t = Date.parse(ev.time ?? '');
+  const ts = Number.isFinite(t) ? Math.min(t, Date.now()) : Date.now();
+  const v = vessels.get(mmsi) ?? { mmsi, name: null, shipType: null, ts: 0, callSign: null };
+  let name = null, type = null;
+  if (POS.has(ev.msg_type)) {
+    if (ev.msg_type === 'ExtendedClassBPositionReport') { name = cleanName(m.Name); type = m.Type || null; }
+    const lat = m.Latitude, lon = m.Longitude;
+    if (lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && ts >= v.ts)
+      Object.assign(v, { ts, lat, lon, sog: m.Sog ?? null, cog: m.Cog ?? null, heading: m.TrueHeading ?? null });
+  } else if (ev.msg_type === 'ShipStaticData') {
+    name = cleanName(m.Name); type = m.Type || null; v.callSign = cleanName(m.CallSign) ?? v.callSign;
+  } else if (ev.msg_type === 'StaticDataReport') {
+    if (m.ReportA?.Valid) name = cleanName(m.ReportA.Name);
+    if (m.ReportB?.Valid) { type = m.ReportB.ShipType || null; v.callSign = cleanName(m.ReportB.CallSign) ?? v.callSign; }
+  } else return;
+  if (name) v.name = name;
+  if (type) v.shipType = type;
+  vessels.set(mmsi, v);
+}
+
+function fetchSnapshot() {
+  return new Promise((resolve) => {
+    const out = { vessels: new Map(), connected: false, error: null };
+    let idle, done = false;
+    const lats = CFG.polygon.map((p) => p[0]), lons = CFG.polygon.map((p) => p[1]);
+    const bbox = [Math.min(...lats) - CFG.margin, Math.min(...lons) - CFG.margin, Math.max(...lats) + CFG.margin, Math.max(...lons) + CFG.margin];
+    const finish = () => { if (done) return; done = true; clearTimeout(idle); clearTimeout(max); try { ws.close(); } catch {} out.at = Date.now(); resolve(out); };
+    const max = setTimeout(finish, 12000);
+    let ws;
+    try { ws = new WebSocket(CFG.wsUrl); } catch (e) { out.error = '無法連線 AIS 服務'; return finish(); }
+    ws.onopen = () => { out.connected = true; ws.send(JSON.stringify({ type: 'subscribe', bbox: [bbox], snapshot: true })); idle = setTimeout(finish, 5000); };
+    ws.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'error') out.error = String(msg.error);
+        if (msg.type !== 'event') return;
+        apply(out.vessels, msg);
+        clearTimeout(idle); idle = setTimeout(finish, 2500);
+      } catch {}
+    };
+    ws.onerror = () => { out.error ??= '無法連線 AIS 服務'; };
+    ws.onclose = finish;
+  });
+}
+
+// ---- 地圖 ----
+const map = L.map('map', { zoomSnap: 0.25 });
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 18, attribution: 'Imagery &copy; Esri',
+}).addTo(map);
+const box = L.polygon(CFG.polygon, { color: '#ff1e1e', weight: 3, fill: false }).addTo(map);
+map.fitBounds(box.getBounds(), { padding: [20, 20] });
+const shipLayer = L.layerGroup().addTo(map);
+
+function shipIcon(s) {
+  if (!s.active) return L.divIcon({ className: '', iconSize: [14, 14], html: '<svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="#aaa" stroke-width="2"/></svg>' });
+  const fill = s.isChina ? '#ff1414' : colorOf(s.category);
+  const dir = s.heading != null && s.heading < 360 ? s.heading : (s.cog != null && s.cog < 360 && s.sog > 0.5 ? s.cog : null);
+  const ring = s.isChina ? '<circle cx="16" cy="16" r="14" fill="none" stroke="#fff" stroke-width="2"/>' : '';
+  const body = dir == null
+    ? `<circle cx="16" cy="16" r="${s.isChina ? 7 : 5}" fill="${fill}" stroke="#000" stroke-opacity=".5"/>`
+    : `<path d="M16 ${s.isChina ? 3 : 6} L${s.isChina ? 23 : 21} 24 L16 20 L${s.isChina ? 9 : 11} 24 Z" fill="${fill}" stroke="#000" stroke-opacity=".5" transform="rotate(${dir} 16 16)"/>`;
+  return L.divIcon({ className: '', iconSize: [32, 32], iconAnchor: [16, 16], html: `<svg width="32" height="32">${ring}${body}</svg>` });
+}
+
+function render(snap) {
+  const now = snap.at;
+  const ships = [];
+  for (const v of snap.vessels.values()) {
+    if (v.lat == null || now - v.ts > CFG.showMin * 60e3 || !inPolygon(v.lat, v.lon)) continue;
+    const id = String(v.mmsi);
+    ships.push({ ...v, category: category(v.shipType), isChina: id.length === 9 && CFG.chinaMids.includes(id.slice(0, 3)),
+      active: now - v.ts <= CFG.activeMin * 60e3, minutesAgo: Math.round((now - v.ts) / 60e3) });
+  }
+  const active = ships.filter((s) => s.active).length;
+  const china = ships.filter((s) => s.isChina).sort((a, b) => a.minutesAgo - b.minutesAgo);
+
+  $('time').textContent = fmt(now);
+  $('dot').className = 'dot' + (snap.connected ? ' on' : '');
+  $('src').textContent = 'Open Waters AIS' + (snap.connected ? '・即時快照' : '・連線失敗');
+  $('banner').style.display = snap.error ? 'block' : 'none';
+  $('banner').textContent = snap.error ? 'AIS 服務回報：' + snap.error : '';
+
+  $('kTotal').textContent = ships.length;
+  $('kActive').textContent = active;
+  $('kLost').textContent = ships.length - active;
+  $('kChina').textContent = china.length;
+  $('fA').textContent = active;
+  $('fL').textContent = ships.length - active;
+  $('fT').textContent = ships.length;
+
+  const by = {};
+  for (const s of ships) { const r = (by[s.category] ??= { a: 0, l: 0 }); s.active ? r.a++ : r.l++; }
+  const rows = ORDER.filter((c) => by[c]);
+  $('types').innerHTML = rows.length
+    ? rows.map((c) => `<tr><td>${esc(c)}</td><td class="n">${by[c].a}</td><td class="n">${by[c].l}</td><td class="n"><b>${by[c].a + by[c].l}</b></td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty">目前紅框內沒有收到船隻資料</td></tr>';
+
+  $('china').innerHTML = china.length
+    ? china.map((c, i) => `<tr><td>${i + 1}</td><td class="name">${esc(c.name ?? '（未回報船名）')}</td><td>${c.mmsi}</td><td>${esc(c.callSign ?? '—')}</td>
+        <td>${esc(c.category)}</td><td>${c.active ? '<span class="tag ok">正常</span>' : `<span class="tag lost">中斷 ${c.minutesAgo} 分</span>`}</td>
+        <td>${fmt(c.ts)}</td><td>${c.lat.toFixed(4)}N, ${c.lon.toFixed(4)}E</td>
+        <td class="n">${c.sog != null && c.sog < 102.3 ? c.sog.toFixed(1) : '—'}</td><td class="n">${c.cog != null && c.cog < 360 ? Math.round(c.cog) + '°' : '—'}</td></tr>`).join('')
+    : '<tr><td colspan="10" class="empty">目前紅框內沒有中國大陸籍船隻</td></tr>';
+
+  shipLayer.clearLayers();
+  for (const s of [...ships].sort((a, b) => a.isChina - b.isChina)) {
+    const mk = L.marker([s.lat, s.lon], { icon: shipIcon(s), zIndexOffset: s.isChina ? 1000 : 0 })
+      .bindPopup(`<b>${esc(s.name ?? '（未回報船名）')}</b><br>MMSI ${s.mmsi}<br>${esc(s.category)}${s.isChina ? '・中國大陸籍' : ''}<br>
+        ${s.active ? 'AIS 正常' : 'AIS 中斷 ' + s.minutesAgo + ' 分'}・${fmt(s.ts)}<br>航速 ${s.sog != null && s.sog < 102.3 ? s.sog.toFixed(1) + ' 節' : '—'}`);
+    if (s.isChina) mk.bindTooltip(esc(s.name ?? String(s.mmsi)), { permanent: true, direction: 'right', offset: [14, 0], className: 'ship-label' });
+    mk.addTo(shipLayer);
+  }
+}
+
+async function load() {
+  const btn = $('reload');
+  btn.disabled = true; btn.textContent = '讀取中…';
+  $('time').textContent = '正在向 AIS 服務取得即時資料…';
+  try { render(await fetchSnapshot()); }
+  finally { btn.disabled = false; btn.textContent = '立即更新'; }
+}
+$('reload').addEventListener('click', load);
+load();
+}
+</script>
+</body>
+</html>

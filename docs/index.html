@@ -34,7 +34,9 @@
   tfoot td { font-weight:700; border-top:2px solid #cfd6df; border-bottom:0; }
   .china th { background:#fbe9ec; color:#8a0b20; }
   .china th, .china td { white-space:nowrap; }
-  .china td.name { font-weight:700; color:var(--red); }
+  .china td.name, .all tr.cn td.name { font-weight:700; color:var(--red); }
+  .all th, .all td { white-space:nowrap; }
+  .all tr.cn { background:#fff5f6; }
   .scroll { overflow-x:auto; }
   .tag { font-size:12px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
   .tag.ok { background:#e3f4ea; color:var(--ok); }
@@ -72,17 +74,17 @@
       <span><i style="background:#e63c3c"></i>油輪</span>
       <span><i style="background:#2878f0"></i>客船</span>
       <span><i style="background:#f0966e"></i>漁船</span>
-      <span><i style="background:#3cc8c8"></i>拖船／特種船</span>
+      <span><i style="background:#3cc8c8"></i>拖船／公務／特種作業船</span>
       <span><i style="background:#fae63c"></i>高速船</span>
       <span><i style="background:#e650e6"></i>遊艇／帆船</span>
-      <span><i style="background:#c8c8c8"></i>其他／未回報</span>
+      <span><i style="background:#c8c8c8"></i>未回報／未細分</span>
       <span><i style="background:transparent;border:2px solid #aaa"></i>AIS 訊號中斷</span>
       <span>▲ 箭頭＝航行方向，● 圓點＝停泊或未回報航向</span>
     </div>
   </section>
 
   <section>
-    <h2>船隻資料 <small>依類型統計</small></h2>
+    <h2>船隻資料 <small>依 AIS 船種代碼逐項統計</small></h2>
     <div class="kpis">
       <div class="kpi"><b id="kTotal">–</b><span>總船數</span></div>
       <div class="kpi"><b id="kActive">–</b><span>AIS 正常</span></div>
@@ -104,6 +106,14 @@
     </table></div>
   </section>
 
+  <section class="full">
+    <h2>紅框內全部船隻明細 <small id="allCount"></small></h2>
+    <div class="scroll"><table class="all">
+      <thead><tr><th>#</th><th>船名</th><th>MMSI</th><th>船籍</th><th>類型</th><th class="n">代碼</th><th>AIS 狀態</th><th>最後回報</th><th>位置</th><th class="n">航速(節)</th><th class="n">航向</th></tr></thead>
+      <tbody id="all"></tbody>
+    </table></div>
+  </section>
+
   <section class="full note">
     <b>判斷規則</b>：每次開啟網頁或按「立即更新」時，向 AIS 服務取得紅框內當下的船隻快照（不累積歷史資料）。統計紅框內最近 180 分鐘內有 AIS 位置回報的船：
     30 分鐘內有回報＝<b>AIS 正常</b>；超過 30 分鐘沒再回報＝<b>AIS 中斷</b>（可能關閉 AIS、離開收訊範圍或接收站漏收）。
@@ -114,6 +124,7 @@
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="shiptypes.js"></script>
 <script>
 {
 const CFG = {
@@ -124,29 +135,7 @@ const CFG = {
   chinaMids: ['412', '413', '414'],
   wsUrl: 'wss://ais.openwaters.io/v1/stream',
 };
-const ORDER = ['貨船','油輪','客船','漁船','拖船','引水船','工作船／特種船','執法船','搜救船','軍事船艦','高速船','帆船','遊艇','地效翼船','其他','未回報種類'];
-const COLOR = { '貨船':'#8cc850','油輪':'#e63c3c','客船':'#2878f0','漁船':'#f0966e','高速船':'#fae63c','地效翼船':'#fae63c','帆船':'#e650e6','遊艇':'#e650e6','其他':'#c8c8c8','未回報種類':'#c8c8c8' };
-const colorOf = (c) => COLOR[c] ?? '#3cc8c8';
-
-function category(code) {
-  const t = Number(code);
-  if (!t) return '未回報種類';
-  if (t === 30) return '漁船';
-  if (t === 31 || t === 32 || t === 52) return '拖船';
-  if (t === 36) return '帆船';
-  if (t === 37) return '遊艇';
-  if (t === 35) return '軍事船艦';
-  if (t === 55) return '執法船';
-  if (t === 50) return '引水船';
-  if (t === 51) return '搜救船';
-  if (t >= 40 && t <= 49) return '高速船';
-  if (t >= 60 && t <= 69) return '客船';
-  if (t >= 70 && t <= 79) return '貨船';
-  if (t >= 80 && t <= 89) return '油輪';
-  if ([33, 34, 53, 54, 58, 59].includes(t)) return '工作船／特種船';
-  if (t >= 20 && t <= 29) return '地效翼船';
-  return '其他';
-}
+const { shipType, GROUP_COLOR, flagOf } = window.ShipTypes;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
@@ -226,7 +215,7 @@ const shipLayer = L.layerGroup().addTo(map);
 
 function shipIcon(s) {
   if (!s.active) return L.divIcon({ className: '', iconSize: [14, 14], html: '<svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="#aaa" stroke-width="2"/></svg>' });
-  const fill = s.isChina ? '#ff1414' : colorOf(s.category);
+  const fill = s.isChina ? '#ff1414' : GROUP_COLOR[s.group];
   const dir = s.heading != null && s.heading < 360 ? s.heading : (s.cog != null && s.cog < 360 && s.sog > 0.5 ? s.cog : null);
   const ring = s.isChina ? '<circle cx="16" cy="16" r="14" fill="none" stroke="#fff" stroke-width="2"/>' : '';
   const body = dir == null
@@ -241,7 +230,8 @@ function render(snap) {
   for (const v of snap.vessels.values()) {
     if (v.lat == null || now - v.ts > CFG.showMin * 60e3 || !inPolygon(v.lat, v.lon)) continue;
     const id = String(v.mmsi);
-    ships.push({ ...v, category: category(v.shipType), isChina: id.length === 9 && CFG.chinaMids.includes(id.slice(0, 3)),
+    const st = shipType(v.shipType);
+    ships.push({ ...v, category: st.label, group: st.group, sort: st.sort, flag: flagOf(v.mmsi).name, isChina: id.length === 9 && CFG.chinaMids.includes(id.slice(0, 3)),
       active: now - v.ts <= CFG.activeMin * 60e3, minutesAgo: Math.round((now - v.ts) / 60e3) });
   }
   const active = ships.filter((s) => s.active).length;
@@ -262,11 +252,22 @@ function render(snap) {
   $('fT').textContent = ships.length;
 
   const by = {};
-  for (const s of ships) { const r = (by[s.category] ??= { a: 0, l: 0 }); s.active ? r.a++ : r.l++; }
-  const rows = ORDER.filter((c) => by[c]);
+  for (const s of ships) { const r = (by[s.category] ??= { a: 0, l: 0, sort: s.sort }); s.active ? r.a++ : r.l++; }
+  const rows = Object.keys(by).sort((a, b) => by[a].sort - by[b].sort || a.localeCompare(b));
   $('types').innerHTML = rows.length
     ? rows.map((c) => `<tr><td>${esc(c)}</td><td class="n">${by[c].a}</td><td class="n">${by[c].l}</td><td class="n"><b>${by[c].a + by[c].l}</b></td></tr>`).join('')
     : '<tr><td colspan="4" class="empty">目前紅框內沒有收到船隻資料</td></tr>';
+
+  const sog = (v) => (v != null && v < 102.3 ? v.toFixed(1) : '—');
+  const cog = (v) => (v != null && v < 360 ? Math.round(v) + '°' : '—');
+  const stat = (s) => (s.active ? '<span class="tag ok">正常</span>' : `<span class="tag lost">中斷 ${s.minutesAgo} 分</span>`);
+  const all = [...ships].sort((a, b) => b.isChina - a.isChina || a.sort - b.sort || (a.name ?? '~').localeCompare(b.name ?? '~'));
+  $('allCount').textContent = `共 ${all.length} 艘，依類型排序，中國大陸籍置頂`;
+  $('all').innerHTML = all.length
+    ? all.map((s, i) => `<tr class="${s.isChina ? 'cn' : ''}"><td>${i + 1}</td><td class="name">${esc(s.name ?? '（未回報船名）')}</td><td>${s.mmsi}</td>
+        <td>${esc(s.flag)}</td><td>${esc(s.category)}</td><td class="n">${s.shipType ?? '—'}</td><td>${stat(s)}</td><td>${fmt(s.ts)}</td>
+        <td>${s.lat.toFixed(4)}N, ${s.lon.toFixed(4)}E</td><td class="n">${sog(s.sog)}</td><td class="n">${cog(s.cog)}</td></tr>`).join('')
+    : '<tr><td colspan="11" class="empty">目前紅框內沒有收到船隻資料</td></tr>';
 
   $('china').innerHTML = china.length
     ? china.map((c, i) => `<tr><td>${i + 1}</td><td class="name">${esc(c.name ?? '（未回報船名）')}</td><td>${c.mmsi}</td><td>${esc(c.callSign ?? '—')}</td>
@@ -278,7 +279,7 @@ function render(snap) {
   shipLayer.clearLayers();
   for (const s of [...ships].sort((a, b) => a.isChina - b.isChina)) {
     const mk = L.marker([s.lat, s.lon], { icon: shipIcon(s), zIndexOffset: s.isChina ? 1000 : 0 })
-      .bindPopup(`<b>${esc(s.name ?? '（未回報船名）')}</b><br>MMSI ${s.mmsi}<br>${esc(s.category)}${s.isChina ? '・中國大陸籍' : ''}<br>
+      .bindPopup(`<b>${esc(s.name ?? '（未回報船名）')}</b><br>MMSI ${s.mmsi}<br>${esc(s.category)}・${esc(s.flag)}<br>
         ${s.active ? 'AIS 正常' : 'AIS 中斷 ' + s.minutesAgo + ' 分'}・${fmt(s.ts)}<br>航速 ${s.sog != null && s.sog < 102.3 ? s.sog.toFixed(1) + ' 節' : '—'}`);
     if (s.isChina) mk.bindTooltip(esc(s.name ?? String(s.mmsi)), { permanent: true, direction: 'right', offset: [14, 0], className: 'ship-label' });
     mk.addTo(shipLayer);

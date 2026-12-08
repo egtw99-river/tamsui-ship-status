@@ -14,6 +14,7 @@
   header .meta { margin-top:6px; font-size:14px; color:#c9d6e6; display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
   header button { margin-left:auto; background:#2a5b93; color:#fff; border:0; border-radius:6px; padding:8px 16px; font-size:14px; cursor:pointer; }
   header button:disabled { opacity:.6; cursor:wait; }
+  main > * { order:0; } main > .note { order:10; }
   main { max-width:1180px; margin:0 auto; padding:20px; display:grid; gap:20px; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); }
   section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
   section h2 { margin:0 0 12px; font-size:18px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
@@ -45,6 +46,15 @@
   .note { font-size:13px; color:var(--mute); line-height:1.7; }
   .note b { color:var(--ink); }
   .banner { grid-column:1/-1; background:#fff7e0; border:1px solid #f0d58a; color:#6b5000; border-radius:8px; padding:10px 14px; font-size:14px; display:none; }
+  .setup ol { margin:0; padding-left:22px; line-height:1.9; font-size:15px; }
+  .bm-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:6px 0 4px; }
+  .bm { display:inline-block; background:#c8102e; color:#fff; text-decoration:none; font-weight:700; padding:8px 16px; border-radius:6px; cursor:grab; }
+  .hint { font-size:13px; color:var(--mute); }
+  button.bm { border:0; font-size:15px; cursor:pointer; min-height:40px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .tab { border:1px solid var(--line); background:#f0f3f7; color:var(--ink); border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; min-height:40px; }
+  .tab.on { background:#0d2440; color:#fff; border-color:#0d2440; }
+  .pane { display:none; } .pane.on { display:block; }
   .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#888; margin-right:6px; }
   .dot.on { background:#3ddc84; }
   .ship-label { background:#b00000; color:#fff; border:0; font-weight:700; box-shadow:none; }
@@ -57,13 +67,41 @@
   <h1>淡水河外海船隻現況</h1>
   <div class="meta">
     <span>資料時間：<b id="time">載入中…</b>（UTC+8）</span>
-    <span><span class="dot" id="dot"></span><span id="src">AIS 來源連線中</span></span>
+    <span><span class="dot" id="dot"></span><span id="src">航港局 AIS 讀取中</span></span>
     <button id="reload">立即更新</button>
   </div>
 </header>
 
 <main>
   <div class="banner" id="banner"></div>
+
+  <section class="full setup" id="setup">
+    <h2>使用方式 <small>資料由你瀏覽中的航港局網站提供，只在你的瀏覽器裡傳遞，不經過其他伺服器</small></h2>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab on" data-t="pc">電腦（Edge／Chrome）</button>
+      <button type="button" class="tab" data-t="ios">iPhone（Safari）</button>
+      <button type="button" class="tab" data-t="android">Android（Chrome）</button>
+    </div>
+    <div class="pane on" data-p="pc"><ol>
+      <li><b>第一次使用</b>：把下面這顆按鈕<b>拖曳到瀏覽器的書籤列</b>（看不到書籤列請按 Ctrl+Shift+B）。
+        <div class="bm-row"><a id="bm" class="bm" href="#">淡水河外海統計</a><span class="hint">← 用滑鼠按住拖到書籤列，不要直接點</span></div></li>
+      <li>打開 <a href="https://mpbais.motcmpb.gov.tw/aismpb/" target="_blank" rel="noopener">交通部航港局 臺灣海域船舶動態資訊系統</a>，等地圖上的船出現。</li>
+      <li>點書籤列上的「淡水河外海統計」，會開啟統計頁，顯示紅框內當下的船隻資料。要更新時按「立即更新」（航港局分頁不要關），或回到航港局分頁再點一次書籤。</li>
+    </ol></div>
+    <div class="pane" data-p="ios"><ol>
+      <li>按下面的按鈕，複製書籤程式碼。<div class="bm-row"><button type="button" class="bm copy">複製書籤程式碼</button><span class="hint copied"></span></div></li>
+      <li>按 Safari 下方的「分享」圖示 →「加入書籤」，名稱改成「<b>淡水河外海統計</b>」→ 儲存。</li>
+      <li>點「書籤」圖示 → 右下角「編輯」→ 點剛才那個書籤 → 把網址欄<b>全部刪掉</b>，貼上剛才複製的程式碼 → 完成。</li>
+      <li>使用時：用 Safari 打開 <a href="https://mpbais.motcmpb.gov.tw/aismpb/">航港局網站</a>，等網頁載入後，打開「書籤」點「淡水河外海統計」。</li>
+    </ol></div>
+    <div class="pane" data-p="android"><ol>
+      <li>按下面的按鈕，複製書籤程式碼。<div class="bm-row"><button type="button" class="bm copy">複製書籤程式碼</button><span class="hint copied"></span></div></li>
+      <li>按 Chrome 右上角「⋮」→ 點「☆」把這頁加入書籤 → 再按「⋮」→「書籤」→ 找到剛加的書籤，按旁邊「⋮」→「編輯」。</li>
+      <li>名稱改成「<b>淡水河外海統計</b>」，網址欄<b>全部刪掉</b>貼上剛才複製的程式碼 → 返回儲存。</li>
+      <li>使用時：用 Chrome 打開 <a href="https://mpbais.motcmpb.gov.tw/aismpb/">航港局網站</a>，等網頁載入後，<b>在網址列輸入「淡水河」</b>，從下拉建議中點「淡水河外海統計」（從書籤選單直接點不會執行）。</li>
+    </ol></div>
+    <p class="hint">手機上「開新分頁」可能被擋，會改在同一個分頁顯示統計，按「上一頁」可回到航港局。手機版 Edge 對書籤程式支援較差，建議 iPhone 用 Safari、Android 用 Chrome。</p>
+  </section>
 
   <section>
     <h2>淡水河外海船隻現況 <small>紅框為統計範圍，可拖曳縮放，點船看資料</small></h2>
@@ -78,6 +116,7 @@
       <span><i style="background:#fae63c"></i>高速船</span>
       <span><i style="background:#e650e6"></i>遊艇／帆船</span>
       <span><i style="background:#c8c8c8"></i>未回報／未細分</span>
+      <span><i style="background:#9a9a9a"></i>漁網浮標</span>
       <span><i style="background:transparent;border:2px solid #aaa"></i>AIS 訊號中斷</span>
       <span>▲ 箭頭＝航行方向，● 圓點＝停泊或未回報航向</span>
     </div>
@@ -109,17 +148,18 @@
   <section class="full">
     <h2>紅框內全部船隻明細 <small id="allCount"></small></h2>
     <div class="scroll"><table class="all">
-      <thead><tr><th>#</th><th>船名</th><th>MMSI</th><th>船籍</th><th>類型</th><th class="n">代碼</th><th>AIS 狀態</th><th>最後回報</th><th>位置</th><th class="n">航速(節)</th><th class="n">航向</th></tr></thead>
+      <thead><tr><th>#</th><th>船名</th><th>MMSI</th><th>IMO</th><th>呼號</th><th>船籍</th><th>類型</th><th class="n">代碼</th><th>AIS 狀態</th><th>最後回報</th><th>位置</th><th class="n">航速(節)</th><th class="n">航向</th></tr></thead>
       <tbody id="all"></tbody>
     </table></div>
   </section>
 
   <section class="full note">
-    <b>判斷規則</b>：每次開啟網頁或按「立即更新」時，向 AIS 服務取得紅框內當下的船隻快照（不累積歷史資料）。統計紅框內最近 180 分鐘內有 AIS 位置回報的船：
-    30 分鐘內有回報＝<b>AIS 正常</b>；超過 30 分鐘沒再回報＝<b>AIS 中斷</b>（可能關閉 AIS、離開收訊範圍或接收站漏收）。
+    <b>判斷規則</b>：每次開啟網頁或按「立即更新」時，向交通部航港局取得當下全台 AIS 船位，篩出紅框內的船（不累積歷史資料）。
+    30 分鐘內有回報＝<b>AIS 正常</b>；30–180 分鐘沒再回報＝<b>AIS 中斷</b>（航港局資料通常只保留近 20 分鐘內有回報的船，所以多半都是「正常」）。
+    MMSI 不是 9 碼、以 8／9 開頭，或船名帶電量百分比的，歸類為<b>漁網浮標／AIS 定位器</b>。
     國籍以 MMSI 前三碼判斷（412／413／414＝中國大陸），MMSI 可被亂設，僅供參考。<br>
-    <b>完全沒開 AIS 的船</b>不會出現在任何 AIS 網站（包含 MarineTraffic），只能用雷達、衛星合成孔徑雷達（SAR）或光學影像偵測。<br>
-    <b>資料來源</b>：<a href="https://openwaters.io/ais/">Open Waters AIS</a>（志工接收站，個人用途免費），船數會比 MarineTraffic 少。底圖：Esri World Imagery。
+    <b>完全沒開 AIS 的船</b>不會出現在任何 AIS 資料中，只能用雷達、衛星合成孔徑雷達（SAR）或光學影像偵測。<br>
+    <b>資料來源</b>：<a href="https://mpbais.motcmpb.gov.tw/aismpb/">交通部航港局 臺灣海域船舶動態資訊系統</a>。底圖：內政部國土測繪中心電子地圖、Esri World Imagery。
   </section>
 </main>
 
@@ -128,12 +168,11 @@
 <script>
 {
 const CFG = {
-  polygon: [[25.2419, 121.3815], [25.1936, 121.4105], [25.1663, 121.3566], [25.2147, 121.3269]],
-  margin: 0.03,
+  // 紅框四角（上、右、下、左），依航港局 AIS 網站截圖對位國土測繪中心電子地圖換算
+  polygon: [[25.24822, 121.37909], [25.19395, 121.41228], [25.16248, 121.34931], [25.21669, 121.31603]],
   activeMin: 30,
   showMin: 180,
   chinaMids: ['412', '413', '414'],
-  wsUrl: 'wss://ais.openwaters.io/v1/stream',
 };
 const { shipType, GROUP_COLOR, flagOf } = window.ShipTypes;
 
@@ -153,69 +192,84 @@ function inPolygon(lat, lon) {
   return inside;
 }
 
-// ---- 取得即時快照：連線、訂閱、資料停止湧入後斷線 ----
-const POS = new Set(['PositionReport', 'StandardClassBPositionReport', 'ExtendedClassBPositionReport']);
-function apply(vessels, ev) {
-  const mmsi = Number(ev.mmsi);
-  if (!mmsi) return;
-  const m = ev.message ?? {};
-  const t = Date.parse(ev.time ?? '');
-  const ts = Number.isFinite(t) ? Math.min(t, Date.now()) : Date.now();
-  const v = vessels.get(mmsi) ?? { mmsi, name: null, shipType: null, ts: 0, callSign: null };
-  let name = null, type = null;
-  if (POS.has(ev.msg_type)) {
-    if (ev.msg_type === 'ExtendedClassBPositionReport') { name = cleanName(m.Name); type = m.Type || null; }
-    const lat = m.Latitude, lon = m.Longitude;
-    if (lat != null && lon != null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && ts >= v.ts)
-      Object.assign(v, { ts, lat, lon, sog: m.Sog ?? null, cog: m.Cog ?? null, heading: m.TrueHeading ?? null });
-  } else if (ev.msg_type === 'ShipStaticData') {
-    name = cleanName(m.Name); type = m.Type || null; v.callSign = cleanName(m.CallSign) ?? v.callSign;
-  } else if (ev.msg_type === 'StaticDataReport') {
-    if (m.ReportA?.Valid) name = cleanName(m.ReportA.Name);
-    if (m.ReportB?.Valid) { type = m.ReportB.ShipType || null; v.callSign = cleanName(m.ReportB.CallSign) ?? v.callSign; }
-  } else return;
-  if (name) v.name = name;
-  if (type) v.shipType = type;
-  vessels.set(mmsi, v);
+// ---- 取得即時資料：交通部航港局「臺灣海域船舶動態資訊系統」公開 GeoJSON ----
+// Record_Time 為台灣時間（UTC+8），格式 2026/12/08 13:21:32
+const parseTw = (s) => { const t = Date.parse(String(s).trim().replaceAll('/', '-').replace(' ', 'T') + '+08:00'); return Number.isFinite(t) ? t : null; };
+const clean = (s) => (s == null ? null : String(s).trim() || null);
+
+// 資料由開啟本頁的航港局分頁（書籤程式）以 postMessage 傳來；本頁不直接向航港局要資料
+const MPB_ORIGIN = 'https://mpbais.motcmpb.gov.tw';
+let waiting = null;
+window.addEventListener('message', (e) => {
+  if (e.origin !== MPB_ORIGIN || !e.data || e.data.type !== 'tamsui-mpb-data' || !waiting) return;
+  const w = waiting; waiting = null; w(e.data);
+});
+// 由書籤開啟時，可再向開啟本頁的航港局分頁要最新資料
+const HOST = window.opener;
+function requestFromMpb() {
+  return new Promise((resolve) => {
+    if (!HOST) return resolve({ noOpener: true });
+    waiting = resolve;
+    try { HOST.postMessage({ type: 'tamsui-request' }, MPB_ORIGIN); }
+    catch { waiting = null; return resolve({ noOpener: true }); }
+    setTimeout(() => { if (waiting === resolve) { waiting = null; resolve({ error: '航港局分頁沒有回應，可能已關閉或重新整理。請回到航港局網站再點一次書籤。' }); } }, 40000);
+  });
 }
 
-function fetchSnapshot() {
-  return new Promise((resolve) => {
-    const out = { vessels: new Map(), connected: false, error: null };
-    let idle, done = false;
-    const lats = CFG.polygon.map((p) => p[0]), lons = CFG.polygon.map((p) => p[1]);
-    const bbox = [Math.min(...lats) - CFG.margin, Math.min(...lons) - CFG.margin, Math.max(...lats) + CFG.margin, Math.max(...lons) + CFG.margin];
-    const finish = () => { if (done) return; done = true; clearTimeout(idle); clearTimeout(max); try { ws.close(); } catch {} out.at = Date.now(); resolve(out); };
-    const max = setTimeout(finish, 12000);
-    let ws;
-    try { ws = new WebSocket(CFG.wsUrl); } catch (e) { out.error = '無法連線 AIS 服務'; return finish(); }
-    ws.onopen = () => { out.connected = true; ws.send(JSON.stringify({ type: 'subscribe', bbox: [bbox], snapshot: true })); idle = setTimeout(finish, 5000); };
-    ws.onmessage = (e) => {
-      try {
-        const msg = JSON.parse(e.data);
-        if (msg.type === 'error') out.error = String(msg.error);
-        if (msg.type !== 'event') return;
-        apply(out.vessels, msg);
-        clearTimeout(idle); idle = setTimeout(finish, 2500);
-      } catch {}
-    };
-    ws.onerror = () => { out.error ??= '無法連線 AIS 服務'; };
-    ws.onclose = finish;
-  });
+function hashData() {
+  const m = location.hash.match(/^#d=(.+)$/);
+  if (!m) return null;
+  try { return JSON.parse(decodeURIComponent(m[1])); } catch { return { error: '網址中的資料無法解析，請回到航港局網站再點一次書籤。' }; }
+}
+let firstLoad = true;
+
+async function fetchSnapshot() {
+  const out = { vessels: new Map(), connected: false, error: null };
+  try {
+    const fromHash = firstLoad ? hashData() : null;
+    firstLoad = false;
+    const d = fromHash ?? (HOST ? await requestFromMpb() : (hashData() ? { error: '要取得最新資料，請回到航港局網站的分頁，再點一次書籤列上的「淡水河外海統計」。' } : { noOpener: true }));
+    if (d.noOpener) { out.noOpener = true; out.at = Date.now(); return out; }
+    if (d.error) throw new Error(d.error);
+    out.connected = true;
+    out.totalTw = d.total ?? 0;
+    out.dataAt = d.at;
+    const list = d.rows ? d.rows.map((r) => Object.fromEntries(d.keys.map((k, i) => [k, r[i]]))) : (d.features ?? []);
+    for (const p of list) {
+      const lat = Number(p.Latitude), lon = Number(p.Longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lon) > 180) continue;
+      const mmsi = clean(p.MMSI);
+      if (!mmsi) continue;
+      const imo = clean(p.IMO_Number);
+      out.vessels.set(mmsi, {
+        mmsi, name: clean(p.ShipName), callSign: clean(p.Call_Sign), imo: imo && imo !== '0' && imo !== '-1' ? imo : null,
+        shipType: Number(p.Ship_and_Cargo_Type) || 0, lat, lon, sog: p.SOG ?? null, cog: p.COG ?? null, heading: null,
+        ts: parseTw(p.Record_Time) ?? Date.now(),
+      });
+    }
+  } catch (e) {
+    out.error = e.message || String(e);
+  }
+  out.at = Date.now();
+  return out;
 }
 
 // ---- 地圖 ----
 const map = L.map('map', { zoomSnap: 0.25 });
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-  maxZoom: 18, attribution: 'Imagery &copy; Esri',
+const emap = L.tileLayer('https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}', {
+  maxZoom: 19, attribution: '&copy; 內政部國土測繪中心',
 }).addTo(map);
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 18, attribution: 'Imagery &copy; Esri',
+});
+L.control.layers({ '電子地圖': emap, '衛星影像': sat }, null, { position: 'topright' }).addTo(map);
 const box = L.polygon(CFG.polygon, { color: '#ff1e1e', weight: 3, fill: false }).addTo(map);
 map.fitBounds(box.getBounds(), { padding: [20, 20] });
 const shipLayer = L.layerGroup().addTo(map);
 
 function shipIcon(s) {
   if (!s.active) return L.divIcon({ className: '', iconSize: [14, 14], html: '<svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="none" stroke="#aaa" stroke-width="2"/></svg>' });
-  const fill = s.isChina ? '#ff1414' : GROUP_COLOR[s.group];
+  const fill = s.isChina ? '#ff1414' : (GROUP_COLOR[s.group] ?? '#9a9a9a');
   const dir = s.heading != null && s.heading < 360 ? s.heading : (s.cog != null && s.cog < 360 && s.sog > 0.5 ? s.cog : null);
   const ring = s.isChina ? '<circle cx="16" cy="16" r="14" fill="none" stroke="#fff" stroke-width="2"/>' : '';
   const body = dir == null
@@ -224,13 +278,19 @@ function shipIcon(s) {
   return L.divIcon({ className: '', iconSize: [32, 32], iconAnchor: [16, 16], html: `<svg width="32" height="32">${ring}${body}</svg>` });
 }
 
+// 漁網上的 AIS 定位器：MMSI 非 9 碼或以 8、9 開頭，或船名帶電量百分比（例如 -48%）
+function isNetBuoy(v) {
+  const id = String(v.mmsi);
+  return id.length !== 9 || id[0] === '8' || id[0] === '9' || /[0-9]%$/.test(v.name ?? '');
+}
+
 function render(snap) {
   const now = snap.at;
   const ships = [];
   for (const v of snap.vessels.values()) {
     if (v.lat == null || now - v.ts > CFG.showMin * 60e3 || !inPolygon(v.lat, v.lon)) continue;
     const id = String(v.mmsi);
-    const st = shipType(v.shipType);
+    const st = isNetBuoy(v) ? { label: '漁網浮標／AIS 定位器（非船舶）', group: 'buoy', sort: 2000 } : shipType(v.shipType);
     ships.push({ ...v, category: st.label, group: st.group, sort: st.sort, flag: flagOf(v.mmsi).name, isChina: id.length === 9 && CFG.chinaMids.includes(id.slice(0, 3)),
       active: now - v.ts <= CFG.activeMin * 60e3, minutesAgo: Math.round((now - v.ts) / 60e3) });
   }
@@ -239,9 +299,12 @@ function render(snap) {
 
   $('time').textContent = fmt(now);
   $('dot').className = 'dot' + (snap.connected ? ' on' : '');
-  $('src').textContent = 'Open Waters AIS' + (snap.connected ? '・即時快照' : '・連線失敗');
-  $('banner').style.display = snap.error ? 'block' : 'none';
-  $('banner').textContent = snap.error ? 'AIS 服務回報：' + snap.error : '';
+  $('src').textContent = '交通部航港局 AIS' + (snap.connected ? `・即時資料（全台 ${snap.totalTw} 筆）` : snap.noOpener ? '・尚未取得資料' : '・讀取失敗');
+  const msg = snap.noOpener ? '目前沒有資料：請依「使用方式」，先開啟航港局網站，再點書籤列上的「淡水河外海統計」。' : snap.error ? '讀取失敗：' + snap.error : '';
+  $('banner').style.display = msg ? 'block' : 'none';
+  $('banner').textContent = msg;
+  $('setup').style.order = snap.connected ? '9' : '-1';
+  if (snap.noOpener) $('time').textContent = '—';
 
   $('kTotal').textContent = ships.length;
   $('kActive').textContent = active;
@@ -264,13 +327,13 @@ function render(snap) {
   const all = [...ships].sort((a, b) => b.isChina - a.isChina || a.sort - b.sort || (a.name ?? '~').localeCompare(b.name ?? '~'));
   $('allCount').textContent = `共 ${all.length} 艘，依類型排序，中國大陸籍置頂`;
   $('all').innerHTML = all.length
-    ? all.map((s, i) => `<tr class="${s.isChina ? 'cn' : ''}"><td>${i + 1}</td><td class="name">${esc(s.name ?? '（未回報船名）')}</td><td>${s.mmsi}</td>
+    ? all.map((s, i) => `<tr class="${s.isChina ? 'cn' : ''}"><td>${i + 1}</td><td class="name">${esc(s.name ?? '（未回報船名）')}</td><td>${esc(s.mmsi)}</td><td>${esc(s.imo ?? '—')}</td><td>${esc(s.callSign ?? '—')}</td>
         <td>${esc(s.flag)}</td><td>${esc(s.category)}</td><td class="n">${s.shipType ?? '—'}</td><td>${stat(s)}</td><td>${fmt(s.ts)}</td>
         <td>${s.lat.toFixed(4)}N, ${s.lon.toFixed(4)}E</td><td class="n">${sog(s.sog)}</td><td class="n">${cog(s.cog)}</td></tr>`).join('')
-    : '<tr><td colspan="11" class="empty">目前紅框內沒有收到船隻資料</td></tr>';
+    : '<tr><td colspan="13" class="empty">目前紅框內沒有收到船隻資料</td></tr>';
 
   $('china').innerHTML = china.length
-    ? china.map((c, i) => `<tr><td>${i + 1}</td><td class="name">${esc(c.name ?? '（未回報船名）')}</td><td>${c.mmsi}</td><td>${esc(c.callSign ?? '—')}</td>
+    ? china.map((c, i) => `<tr><td>${i + 1}</td><td class="name">${esc(c.name ?? '（未回報船名）')}</td><td>${esc(c.mmsi)}</td><td>${esc(c.callSign ?? '—')}</td>
         <td>${esc(c.category)}</td><td>${c.active ? '<span class="tag ok">正常</span>' : `<span class="tag lost">中斷 ${c.minutesAgo} 分</span>`}</td>
         <td>${fmt(c.ts)}</td><td>${c.lat.toFixed(4)}N, ${c.lon.toFixed(4)}E</td>
         <td class="n">${c.sog != null && c.sog < 102.3 ? c.sog.toFixed(1) : '—'}</td><td class="n">${c.cog != null && c.cog < 360 ? Math.round(c.cog) + '°' : '—'}</td></tr>`).join('')
@@ -279,7 +342,7 @@ function render(snap) {
   shipLayer.clearLayers();
   for (const s of [...ships].sort((a, b) => a.isChina - b.isChina)) {
     const mk = L.marker([s.lat, s.lon], { icon: shipIcon(s), zIndexOffset: s.isChina ? 1000 : 0 })
-      .bindPopup(`<b>${esc(s.name ?? '（未回報船名）')}</b><br>MMSI ${s.mmsi}<br>${esc(s.category)}・${esc(s.flag)}<br>
+      .bindPopup(`<b>${esc(s.name ?? '（未回報船名）')}</b><br>MMSI ${esc(s.mmsi)}<br>${esc(s.category)}・${esc(s.flag)}<br>
         ${s.active ? 'AIS 正常' : 'AIS 中斷 ' + s.minutesAgo + ' 分'}・${fmt(s.ts)}<br>航速 ${s.sog != null && s.sog < 102.3 ? s.sog.toFixed(1) + ' 節' : '—'}`);
     if (s.isChina) mk.bindTooltip(esc(s.name ?? String(s.mmsi)), { permanent: true, direction: 'right', offset: [14, 0], className: 'ship-label' });
     mk.addTo(shipLayer);
@@ -289,10 +352,45 @@ function render(snap) {
 async function load() {
   const btn = $('reload');
   btn.disabled = true; btn.textContent = '讀取中…';
-  $('time').textContent = '正在向 AIS 服務取得即時資料…';
+  $('time').textContent = '讀取中…';
   try { render(await fetchSnapshot()); }
   finally { btn.disabled = false; btn.textContent = '立即更新'; }
 }
+// ---- 書籤程式：在航港局頁面執行，向航港局自己的資料網址要一次資料，只把紅框內的船傳給本頁 ----
+// 資料放在網址 # 後面傳給統計頁（# 後面的內容不會送到任何伺服器）
+function bookmarkletSource(reportUrl, poly) {
+  const R = JSON.stringify(reportUrl), P = JSON.stringify(poly);
+  return `(async()=>{const R=${R},O=new URL(R).origin,P=${P};` +
+    `if(location.hostname!=='mpbais.motcmpb.gov.tw'){alert('請先開啟交通部航港局「臺灣海域船舶動態資訊系統」，等地圖載入後再點這個書籤。');location.href='https://mpbais.motcmpb.gov.tw/aismpb/';return}` +
+    `const inP=(y,x)=>{let c=!1;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if(a>y!==d>y&&x<(e-b)*(y-a)/(d-a)+b)c=!c}return c};` +
+    `const K=['MMSI','ShipName','Call_Sign','IMO_Number','Ship_and_Cargo_Type','Latitude','Longitude','SOG','COG','Record_Time'];` +
+    `const get=async()=>{const r=await fetch('/aismpb/tools/geojsonais.ashx',{cache:'no-store'});const j=await r.json();const a=j.features||[];` +
+    `return{type:'tamsui-mpb-data',at:Date.now(),total:a.length,keys:K,rows:a.map(f=>f.properties).filter(p=>inP(+p.Latitude,+p.Longitude)).map(p=>K.map(k=>p[k]))}};` +
+    `if(!window.__tamsui){window.__tamsui=1;addEventListener('message',async ev=>{if(ev.origin!==O||!ev.data||ev.data.type!=='tamsui-request')return;let m;` +
+    `try{m=await get()}catch(er){m={type:'tamsui-mpb-data',error:'航港局資料讀取失敗：'+er}}ev.source.postMessage(m,O)})}` +
+    `const w=window.open('','tamsui_report');let m;try{m=await get()}catch(er){alert('航港局資料讀取失敗：'+er);if(w)w.close();return}` +
+    `const u=R+'#d='+encodeURIComponent(JSON.stringify(m));if(w&&!w.closed)w.location.href=u;else location.href=u})()`;
+}
+$('bm').href = 'javascript:' + encodeURI(bookmarkletSource(location.origin + location.pathname, CFG.polygon));
+$('bm').addEventListener('click', (e) => { e.preventDefault(); alert('請把這顆按鈕拖曳到書籤列，再到航港局網站點它。'); });
+const bmCode = $('bm').href;
+for (const b of document.querySelectorAll('button.copy')) b.addEventListener('click', async () => {
+  const note = b.parentElement.querySelector('.copied');
+  try { await navigator.clipboard.writeText(bmCode); note.textContent = '已複製，請貼到書籤的網址欄'; }
+  catch {
+    const t = document.createElement('textarea'); t.value = bmCode; document.body.append(t); t.select();
+    const ok = document.execCommand('copy'); t.remove();
+    note.textContent = ok ? '已複製，請貼到書籤的網址欄' : '無法自動複製，請長按選取下方文字複製';
+    if (!ok) { const p = document.createElement('textarea'); p.value = bmCode; p.readOnly = true; p.style.cssText = 'width:100%;height:80px;margin-top:6px;font-size:12px'; note.after(p); }
+  }
+});
+for (const t of document.querySelectorAll('.tab')) t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('on', p.dataset.p === t.dataset.t));
+});
+if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('.tab[data-t=ios]').click();
+else if (/Android/.test(navigator.userAgent)) document.querySelector('.tab[data-t=android]').click();
+
 $('reload').addEventListener('click', load);
 load();
 }

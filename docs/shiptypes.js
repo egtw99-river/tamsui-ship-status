@@ -40,7 +40,7 @@
 
   const GROUP_COLOR = {
     cargo: '#8cc850', tanker: '#e63c3c', passenger: '#2878f0', fishing: '#f0966e',
-    tug: '#3cc8c8', fast: '#fae63c', pleasure: '#e650e6', none: '#c8c8c8',
+    tug: '#3cc8c8', fast: '#fae63c', pleasure: '#e650e6', none: '#c8c8c8', buoy: '#9a9a9a',
   };
 
   // MMSI 前三碼（MID）→ 船籍
